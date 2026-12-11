@@ -1,7 +1,7 @@
 import streamlit as st
 from streamlit.components.v1 import html
 
-st.title('Wavelets with Wedge Model v.2')
+st.title('Wavelets with Wedge Model v.3')
 st.subheader('Alex Falkovskiy')
 url = "https://www.rmseismic.com"
 
@@ -24,7 +24,7 @@ st.write('Russell, B.H., 1988, Introduction to Seismic Inversion Methods.')
 
 url1 = "https://www.rmseismic.com/lasviewer.html"
 
-st.write("A.F., November 2026")
+st.write("A.F., December 2026")
 st.write("RM Seismic Software  \n [rmseismic.com](%s)" % url1)
 
 
