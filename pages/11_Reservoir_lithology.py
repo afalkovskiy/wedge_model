@@ -2,6 +2,8 @@ import streamlit as st
 from streamlit.components.v1 import html
 import pandas as pd
 
+st.set_page_config(layout="wide")
+
 # Define your data
 # data = {
 #     'Lithology': ['Shale', 'Sandstone', 'Limestone', 'Dolomite', 'Salt', 'Basement'],
@@ -48,23 +50,48 @@ url = "https://www.rmseismic.com"
 
 # Display a static table
 st.subheader("Lithology parameters for reservoir initial modelling")
-# st.table(df)
-
 st.table(df2)
 
-# st.write('You can select wavelet and vary model parameters and see on the fly how your seismic section would change.')
-# st.write('Select layer number and after that select lihology and thickness for this layer.')
-# st.write('It convolves selected wavelet with reflectivity series and calculates a synthetic traces for a wedge model.')
+# fill columns names
+columns2 = ['upper layer ↓ / lower layer →']
+rows2 = []
 
-# st.write('A list of wavelets that can be used to calculate a synthetic trace:')
-# st.write('**Ricker, Ormsby, Klauder**. Use a left side menu to select a wavelet and sliders to change parameters.')
-# st.write('Wavelet equations are from a paper by Harold Ryan: Ricker, Ormsby; Klauder, Butterworth - A Choice of wavelets, publised in CSEG Recorder, September 1994.')
-# st.write('This is another classical work which provides math foundation for the wedge model:  \nWidess, M. B., 1973, How thin is a thin bed?: Geophysics, 38, 1176-1180.')
+for lith_i in all_lith:
+  columns2.append(lith_i['name'])
+
+
+# fill df
+for lith_i in all_lith:
+
+  row_i = []
+  row_i.append(lith_i['name'])  
+  z1 = lith_i['rho']*lith_i['v']
+
+  for lith_j in all_lith:
+    # row_i.append(0.125)
+    z2 = lith_j['rho']*lith_j['v']
+    rij = (z2 - z1)/(z2 + z1)
+    # row_i.append(rij)
+    row_i.append( f"{rij:.2f}" )
+
+  print("row_i", row_i)
+
+
+  rows2.append(row_i)
+       
+                
+
+df3 = pd.DataFrame(rows2, columns=columns2)
+
+st.subheader("Reflection coefficients at the boundary between two layers")
+st.table(df3)
+
+
 
 url1 = "https://www.rmseismic.com/lasviewer.html"
 
 st.write("")
-st.write("A.F., November 2026")
+st.write("A.F., December 2026")
 st.write("RM Seismic Software  \n [rmseismic.com](%s)" % url1)
 
 

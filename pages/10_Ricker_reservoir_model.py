@@ -1,12 +1,10 @@
 import streamlit as st
 import pandas as pd
-# import matplotlib.pyplot as plt
+
 import matplotlib.pyplot as plt
 import numpy as np
 from scipy.signal import hilbert
 import math
-# import plotly.graph_objects as go
-# import time
 
 st.set_page_config(layout="wide")
 
@@ -34,6 +32,9 @@ layer_x = np.arange(nTraces)    # x coordinates for plotting layers, the same fo
 layer_y = np.zeros(nTraces)     # y coordinates of layar for plotting (2way time)
 layer_y_d = np.zeros(nTraces)   # y coordinates of layar for plotting (depth (m))
 
+if 'model_text' not in st.session_state: # wedge layer number
+    st.session_state.model_text = "Model"
+
 if 'wNum' not in st.session_state: # wedge layer number
     st.session_state.wNum = 10
 
@@ -50,54 +51,45 @@ if 't_arr' not in st.session_state:
 if 'ri_arr' not in st.session_state: 
     st.session_state.ri_arr = [-0.11, -0.22, 0.38, -0.30, 0.32, 0., 0.]  # ri_arr[i] = reflextivity between i-th and (i+1)-th layers
 
-# print('w_arr:', st.session_state.w_arr)    
-# print('d_arr:', st.session_state.d_arr)
-
 if 'lith_arr' not in st.session_state:
     st.session_state.lith_arr = [None] * (nLayers + 1)    # array with litholory objects for each layer
 
 if 'lith_ind_arr' not in st.session_state:
-    st.session_state.lith_ind_arr = [0, 2, 6, 3, 1, 6, 5]   # array with litholory indices for each layer
-
-
+    st.session_state.lith_ind_arr = [0, 1, 2, 3, 4, 5, 6]   # array with litholory indices for each layer
+    # st.session_state.lith_ind_arr = [1, 1, 1, , 1, 6, 5, 4]   # Match between dropout menu and lithologhy
 # width_arr = [0.] * nLayers      # thickness of each layer
-options1 = ["Reservoir sandstone", "Tight sandstone", "Porous sandstone", "Limestone", "Dolomite", "Shale"]
+options1 = ["Limestone", "Tight sandstone", "Porous sandstone", "Reservoir sandstone", "Dolomite", "Shale"]
 
 # lithology dictionaries for different rock types
-
 sandstone = {'name':'Reservoir sansdtone', 'rho':2.35, 'v':3.5, 'color':'#ffff00', "hatch": "."}
 sandstone2 = {'name':'Tight sansdtone', 'rho':2.55, 'v':5.0, 'color':'#796d5f', "hatch": ".."}
 sandstone3 = {'name':'Porous sansdtone', 'rho':2.15, 'v':2.8, 'color':'#C69C74', "hatch": "o"}
-
 # sandstone = {'name':'Sandstone', 'rho':2.6, 'v':5.0, 'color':'green', "hatch": ".."}
 limestone = {'name': 'Limestone', 'rho':2.60, 'v':5.0, 'color':'#3891f0', "hatch": "+"}
 dolomite = {'name': 'Dolomite', 'rho':2.75, 'v':5.8, 'color':'#8080ff', "hatch": "-/"}
 shale = {'name':'Shale', 'rho':2.45, 'v':3.0, 'color':'#bebebe', 'hatch':'--'}
 
-salt = {'name': 'Salt', 'rho':2.2, 'v':4.5, 'color':'#7ddfbe', "hatch": "++"}
-basement = {'name': 'Basement', 'rho':2.8, 'v':6.8, 'color':'#ef138a', "hatch": "-|"}
-
 all_lith0 = [sandstone, sandstone2, sandstone3, limestone, dolomite, shale]             # all available dictionaries
-all_lith = [sandstone, sandstone, sandstone2, sandstone3, limestone, dolomite, shale]       # initial model from here! ############
-# st.session_state.lith_arr = [shale, limestone, sandstone, shale, dolomite, sandstone, basement]  # initial model
-st.session_state.lith_arr = [sandstone, sandstone2, sandstone3, limestone, dolomite, shale]  # initial model
+all_lith = [sandstone,  limestone, sandstone2, sandstone3, sandstone, dolomite, shale]       # initial model, starts from [1]
 
-# st.title("Ricker wavelet: Wedge model 2")
+st.session_state.lith_arr = [sandstone, sandstone2, sandstone3, shale, sandstone, shale, dolomite]  # initial model
 
 def ricker(f, length=0.512, dt=0.001):
     t = np.linspace(-length/2, (length-dt)/2, int(length/dt))
     y = (1.-2.*(np.pi**2)*(f**2)*(t**2))*np.exp(-(np.pi**2)*(f**2)*(t**2))
     return t, y
 
-# col100, col200, col300 = st.columns(3)
-col100, col200, col202, col300 = st.columns([4, 6, 3, 4])
+
+
+
+
+col100, col200, col202, col300 = st.columns([3, 6, 3.5, 5.5])
 
 # ==========================================
 # MODEL SETUP
 # ==========================================
-
 with col100:
-    st.subheader('Model parameters')
+    st.subheader('Reservoir model parameters')
 
     layer = st.selectbox("Layer number", options=range(1, nLayers+1), label_visibility="visible")
     # nLayersMax = max(nLayersMax, layer)
@@ -106,7 +98,6 @@ with col100:
     lith_indx = st.session_state.lith_ind_arr[layer]
     lith1 = st.selectbox("Select lithology", options1, index=lith_indx-1, label_visibility="visible")
 
-
     indx_lith1 = options1.index(lith1)
     v1 = all_lith0[indx_lith1]['v']
     rho1 = all_lith0[indx_lith1]['rho']
@@ -114,23 +105,13 @@ with col100:
     st.session_state.lith_arr[layer] = all_lith[indx_lith1]
     st.session_state.lith_ind_arr[layer] = indx_lith1 + 1
 
-    # print('lith_ind_arr', st.session_state.lith_ind_arr)
-
-    # thickness = st.slider('Layer thickness (m)', min_value=10., max_value=400., value=300., step=5., format="%.1f") 
     w1 = st.session_state.w_arr[layer-1]
     thickness = st.slider('Layer thickness (m)', min_value=10., max_value=400., value=w1, step=5., format="%.1f") 
     
     st.session_state.w_arr[layer-1] = thickness
-    st.markdown(f"Layer {layer}: {lith1} {thickness} m, v={v1} km/s, {rho1} g/cc")
-    # formatted_items = [f"{val:.2f}" for val in st.session_state.ri_arr]
-    formatted = "RCi: "
-    # for val in st.session_state.ri_arr:
-    #     formatted = formatted + f" {val:.2f}"
+    st.markdown(f"Layer {layer}: {lith1} {thickness} m, v={v1} km/s, {rho1} g/cc, Z={v1*rho1:.2f} (g/cc)(km/s)")
 
-    for i in  range(nLayers - 1):      
-        formatted = formatted + f" {st.session_state.ri_arr[i]:.2f}"
-
-    st.markdown(f"{formatted}")
+    wedgeFlag = st.checkbox('Wedge', value=True)
 
     # filling depth and 2-way time arrays
     for i in range(nLayers + 1):
@@ -146,10 +127,6 @@ with col100:
             st.session_state.d_arr[i] = st.session_state.d_arr[i-1] + st.session_state.w_arr[i-1]
             st.session_state.t_arr[i] = st.session_state.t_arr[i-1] + 2.* st.session_state.w_arr[i] / v1
 
-    # print('*** w_arr:', st.session_state.w_arr)    
-    # print('*** d_arr:', st.session_state.d_arr)
-    # print('*** t_arr:', st.session_state.t_arr)
-
 dr = 0.1        #refl. interval
 wedge_shift = 3 #wedge_shift ms per trace
 
@@ -158,13 +135,14 @@ wedge_shift = 3 #wedge_shift ms per trace
 # ==========================================
 
 with col200:
-    st.subheader('Model')
-
-    wedgeFlag = st.checkbox('Wedge',value=True)
-    if wedgeFlag: 
+    if wedgeFlag==True: 
         st.session_state.wNum = 3
+        st.session_state.model_text = "Model with " + f"{st.session_state.w_arr[3]/(nTraces-1):.0f} m/trace slope wedge"
     else:
-        st.session_state.wNum = 10   
+        st.session_state.wNum = 10 
+        st.session_state.model_text = "Model horizontal layers" 
+
+    st.subheader(f"{st.session_state.model_text}") 
 
     # wedge model in depth
     fig0 = plt.figure(figsize=(4,2.3))
@@ -199,14 +177,17 @@ with col200:
         plt.fill_between(layer_x, layer_y_d1, layer_y_d2, hatch=h1, alpha=0.15)
         plt.fill_between(layer_x, layer_y_d1, layer_y_d2, color=c1, alpha=0.15, label=l1)
    
-
-    plt.legend(fontsize=5, loc='upper right', bbox_to_anchor=(0.95, 0.95))
-
+ 
+    plt.legend(fontsize=5, loc='lower left', bbox_to_anchor=(0.05, 0.05))
 
     plt.gca().invert_yaxis()
-    # plt.xlabel("Reflectivity")
     plt.ylabel("Depth (m)")
     st.pyplot(fig0)
+    formatted = "Reflection coefficients: "
+    for i in  range(nLayers - 1):      
+        formatted = formatted + f" {st.session_state.ri_arr[i]:.2f}"
+
+    st.markdown(f"{formatted}")
 
 with col202:
     str1 = "Wavelet parameters"
@@ -223,6 +204,18 @@ with col202:
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
    
 if "scl" not in st.session_state:
     st.session_state["scl"] = 1.3 
@@ -230,12 +223,10 @@ if "scl" not in st.session_state:
 scl = st.session_state["scl"]
 
 str1 = "Ricker " + str(int(f + 0.5)) + " Hz, φ = " + str(int(phi+0.5)) + "°"
-# st.subheader(str1)
 
 col2, col3 = st.columns(2)              #?????? to check usage
 
 t, y = ricker (f)
-
 
 z= hilbert(y) #form the analytical signal
 inst_amplitude = np.abs(z) #envelope extraction
@@ -244,8 +235,6 @@ inst_phase = np.unwrap(np.angle(z))#inst phase
 phase = phi * pi/180
 x_rotate = math.cos(phase)*z.real - math.sin(phase)*z.imag
 
-# fig = go.Figure()
-# fig0 = plt.figure(figsize=(4,2.4), alpha=.45)
 fig0 = plt.figure(figsize=(4,2.3))
 
 # ==========================================
@@ -289,9 +278,6 @@ with col300:    #plot wavelet
 # REFLECTIVITY 
 # ==========================================
 
-
-# length1 = 0.6
-# dt1=0.001
 x1 = np.linspace(0, length1, int(length1/dt1))
 y1 = 0.* x1
  
@@ -308,17 +294,9 @@ for i in range(nLayers + 1):
 rf = 0
 for j in range(nTraces):
     y1 = 0.* x1
- 
     ns = int(dr/dt1)
-    # st.write('dr =', dr, ' dt = ', dt1, ' ns = ', ns)
-    # y1[ns] = -1.
-    # print("############## next layer ###############")
     rf_wedge = 0
     for i in range(nLayers+1):
-        # if j==0:
-        #     rf0= rf
-        # if j==0 and i==4 and wedgeFlag:
-        #     continue
         try:
             lith_indx1 = st.session_state.lith_ind_arr[i+1]
             lith_indx2 = st.session_state.lith_ind_arr[i+2]
@@ -401,7 +379,6 @@ for j in range(nTraces):
 
         if j==0:
             st.session_state.ri_arr[i] = rf
-            # print('i =', i, 'rf =', rf)
         
 
 
@@ -488,7 +465,6 @@ for i in range(nLayersMax):
         plt.fill_between(layer_x, layers_arr[i-1], layers_arr[i], facecolor=c1, edgecolor='grey', hatch=h1, alpha=0.15, label=l1)
 
 
-
 plt.legend(fontsize=5, loc='upper right', bbox_to_anchor=(0.95, 0.95))
 plt.gca().invert_yaxis()
 
@@ -507,6 +483,4 @@ with col3:
     url1 = "https://www.rmseismic.com/lasviewer.html"
     st.write("More geophysical apps: [rmseismic.com](%s)" % url1)
 
-
-# print(st.session_state.lith_arr) 
-# st.write(st.session_state.lith_arr)   
+ 
